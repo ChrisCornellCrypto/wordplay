@@ -90,16 +90,53 @@
   }
   function record(won) {
     const s = store.stats;
+    s.played = (s.played || 0) + 1;
+    if (won) { s.won = (s.won || 0) + 1; }
     if (won) { s.cur++; s.best = Math.max(s.best, s.cur); s.wins.push(ymd(new Date())); }
     else s.cur = 0;
   }
-  function renderStats() {
+  const ICON = {
+    flame: '<svg viewBox="0 0 24 24"><path d="M13 2s1 4-2 7c-2 2-4 3.5-4 7a6 6 0 0 0 12 0c0-3-1.5-4.500-2.5-6 0 2-1 3-2 3 1-4-.5-8-1.5-11z"/></svg>',
+    crown: '<svg viewBox="0 0 24 24"><path d="M3 7l4.500 4L12 4l4.500 7L21 7l-2 11H5zm2 13h14v2H5z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zM5 9v10h14V9z"/></svg>',
+  };
+  function numbers() {
     const s = store.stats, now = new Date();
     const wk = ymd(weekStart(now)), mo = ymd(now).slice(0, 7);
-    const weekWins = s.wins.filter((d) => d >= wk).length;
-    const monthWins = s.wins.filter((d) => d.slice(0, 7) === mo).length;
-    $("stats").innerHTML =
-      `<span>streak ${s.cur}</span><span>best ${s.best}</span><span>week ${weekWins}</span><span>month ${monthWins}</span>`;
+    return {
+      cur: s.cur, best: s.best,
+      week: s.wins.filter((d) => d >= wk).length,
+      month: s.wins.filter((d) => d.slice(0, 7) === mo).length,
+      played: s.played || 0, won: s.won || 0,
+    };
+  }
+  function renderStats() {
+    const n = numbers();
+    const cell = (icon, label, v) => `<div class="stat">${ICON[icon]}<div><b>${v}</b><small>${label}</small></div></div>`;
+    $("stats").innerHTML = cell("flame", "streak", n.cur) + cell("crown", "best", n.best) + cell("cal", "week", n.week) + cell("cal", "month", n.month);
+  }
+
+  // ---------- popups ----------
+  function openModal(html) {
+    $("card").innerHTML = html + '<button class="close" id="closeModal">close</button>';
+    $("modal").hidden = false;
+    $("closeModal").onclick = closeModal;
+  }
+  function closeModal() { $("modal").hidden = true; }
+  function openSettings() {
+    const rows = [["easy", "8 guesses"], ["normal", "6 guesses"], ["hard", "6 guesses, and you must reuse every hint"]];
+    openModal("<h2>Difficulty</h2>" + rows.map(([m, d]) =>
+      `<button class="opt${m === store.mode ? " on" : ""}" data-m="${m}"><b>${m}</b><small>${d}</small></button>`).join("") +
+      '<small style="color:var(--dim)">Changing it starts a new word.</small>');
+    document.querySelectorAll("#card .opt").forEach((b) => {
+      b.onclick = () => { closeModal(); if (b.dataset.m !== store.mode) { newGame(store.len, b.dataset.m); build(); } };
+    });
+  }
+  function openStats() {
+    const n = numbers(), pct = n.played ? Math.round((n.won / n.played) * 100) : 0;
+    const box = (l, v) => `<div><b>${v}</b><small>${l}</small></div>`;
+    openModal("<h2>Stats</h2><div class=\"grid\">" + box("current streak", n.cur) + box("best streak", n.best) +
+      box("wins this week", n.week) + box("wins this month", n.month) + box("games", n.played) + box("win rate", pct + "%") + "</div>");
   }
 
   // ---------- UI ----------
@@ -120,23 +157,13 @@
       b.onclick = () => { if (n !== store.len) { newGame(n); build(); } };
       nav.appendChild(b);
     }
-    const md = $("modes");
-    md.innerHTML = "";
-    for (const m of ["easy", "normal", "hard"]) {
-      const b = document.createElement("button");
-      b.textContent = m;
-      b.className = m === store.mode ? "on" : "";
-      b.title = m === "easy" ? "8 guesses" : m === "hard" ? "6 guesses, must reuse hints" : "6 guesses";
-      b.onclick = () => { if (m !== store.mode) { newGame(store.len, m); build(); } };
-      md.appendChild(b);
-    }
   }
 
   function sizeTiles() {
     const len = store.len, max = maxGuesses();
     const w = Math.min(window.innerWidth - 16, 500);
-    const h = window.innerHeight - 430;
-    const ts = Math.max(28, Math.min(62, Math.floor((w - 6 * (len - 1)) / len), Math.floor((h - 6 * (max - 1)) / max)));
+    const h = window.innerHeight - 470;
+    const ts = Math.max(26, Math.min(62, Math.floor((w - 8 * (len - 1)) / len), Math.floor((h - 8 * (max - 1)) / max)));
     document.documentElement.style.setProperty("--ts", ts + "px");
   }
 
@@ -287,13 +314,17 @@
 
   // ---------- start ----------
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !$("modal").hidden) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (k === "Enter" && document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
     if (k === "Enter" || k === "Backspace" || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); }
   });
   $("next").onclick = () => { newGame(store.len); build(); };
   $("submit").onclick = () => { $("submit").blur(); press("Enter"); };
+  $("gear").onclick = openSettings;
+  $("trophy").onclick = openStats;
+  $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
   $("hint").onclick = () => { $("hint").blur(); giveHint(); };
   window.addEventListener("resize", sizeTiles);
 
