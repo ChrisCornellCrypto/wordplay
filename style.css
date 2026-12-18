@@ -77,7 +77,10 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; widt
 .tile.pop { animation: pop .12s; }
 @keyframes pop { 50% { transform: scale(1.1); } }
 
-#tools { min-height: 48px; margin: 4px 0 8px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+#tools { width: 100%; min-height: 48px; margin: 4px 0 8px; padding: 0 8px; display: flex; align-items: center; gap: 12px; }
+#hint { order: 1; }
+#submit { order: 2; margin-left: auto; }
+#next { order: 3; margin: 0 auto; }
 .cta { border: 0; color: #fff; cursor: pointer; font: italic 800 14px inherit; font-family: inherit; letter-spacing: .06em; text-transform: uppercase;
   height: 44px; padding: 0 20px; border-radius: 10px; transform: skewX(-12deg); white-space: nowrap; }
 @media (max-width: 400px) { .cta { padding: 0 14px; font-size: 12px; } #tools { gap: 8px; } .cta svg { width: 16px; height: 16px; } }
