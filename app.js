@@ -161,9 +161,10 @@
 
   function sizeTiles() {
     const len = store.len, max = maxGuesses();
-    const w = Math.min(window.innerWidth - 16, 500);
-    const h = window.innerHeight - 470;
-    const ts = Math.max(26, Math.min(62, Math.floor((w - 8 * (len - 1)) / len), Math.floor((h - 8 * (max - 1)) / max)));
+    const wrap = $("boardwrap");
+    const w = Math.min(wrap.clientWidth || window.innerWidth, 500) - 8;
+    const h = (wrap.clientHeight || 300) - 4;
+    const ts = Math.max(24, Math.min(62, Math.floor((w - 8 * (len - 1)) / len), Math.floor((h - 8 * (max - 1)) / max)));
     document.documentElement.style.setProperty("--ts", ts + "px");
   }
 
@@ -195,6 +196,7 @@
     $("msg").textContent = idleMsg();
     syncButtons();
     renderStats();
+    sizeTiles(); // re-measure now that stats/buttons are rendered
   }
 
   const idleMsg = () => {

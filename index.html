@@ -18,9 +18,10 @@
   </button>
 </header>
 <nav id="lengths" class="seg" aria-label="Word length"></nav>
+<div id="stats" class="statbar"></div>
 <main>
   <div id="msg" role="status" aria-live="polite"></div>
-  <div id="board" aria-label="Game board"></div>
+  <div id="boardwrap"><div id="board" aria-label="Game board"></div></div>
   <div id="tools">
     <button id="submit" class="cta cyan"><span>submit word</span></button>
     <button id="hint" class="cta orange"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6v-1H9zm3-19a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>reveal a letter</span></button>
@@ -28,7 +29,6 @@
   </div>
   <div id="keyboard"></div>
 </main>
-<footer id="stats" class="statbar"></footer>
 <div id="modal" hidden><div class="card" id="card"></div></div>
 <script src="words.js"></script>
 <script src="app.js"></script>
