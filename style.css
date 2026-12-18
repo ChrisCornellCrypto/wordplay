@@ -61,7 +61,10 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; widt
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .tile.pop { animation: pop .12s; }
 @keyframes pop { 50% { transform: scale(1.1); } }
-#tools { height: 40px; margin-bottom: 8px; display: flex; align-items: center; }
+#tools { height: 40px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+#submit { background: var(--accent); border: 0; color: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 22px; border-radius: 999px; cursor: pointer; opacity: .45; transition: opacity .15s, box-shadow .15s; }
+#submit.ready { opacity: 1; box-shadow: 0 3px 10px rgba(124,92,255,.4); }
+#submit[hidden] { display: none; }
 .ghostbtn { background: none; border: 1px dashed var(--accent); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 16px; border-radius: 999px; cursor: pointer; }
 .tile.ghost { color: var(--green); border: 2px dashed var(--green); opacity: .85; }
 #next {

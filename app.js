@@ -178,6 +178,8 @@
     const g = store.game;
     $("next").hidden = g.status === "playing";
     $("hint").hidden = g.status !== "playing" || g.hint !== null;
+    $("submit").hidden = g.status !== "playing";
+    $("submit").classList.toggle("ready", g.status === "playing" && current.length === store.len);
   }
 
   function paintRow(r, word, res, animate) {
@@ -190,6 +192,7 @@
 
   function paintCurrent() {
     const g = store.game, r = g.guesses.length;
+    $("submit").classList.toggle("ready", g.status === "playing" && current.length === store.len);
     if (r >= maxGuesses() || g.status !== "playing") return;
     rows[r].tiles.forEach((t, i) => {
       const ghost = !current[i] && g.hint === i;
@@ -290,6 +293,7 @@
     if (k === "Enter" || k === "Backspace" || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); }
   });
   $("next").onclick = () => { newGame(store.len); build(); };
+  $("submit").onclick = () => { $("submit").blur(); press("Enter"); };
   $("hint").onclick = () => { $("hint").blur(); giveHint(); };
   window.addEventListener("resize", sizeTiles);
 
