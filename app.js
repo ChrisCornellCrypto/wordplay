@@ -1,11 +1,12 @@
 (() => {
   "use strict";
-  const MAX_GUESSES = 6;
   const KEY = "wordgame.v1";
+  // easy: extra guesses. normal: classic. hard: revealed hints must be reused.
+  const MODES = { easy: { max: 8, hard: false }, normal: { max: 6, hard: false }, hard: { max: 6, hard: true } };
   const $ = (id) => document.getElementById(id);
 
   // ---------- storage ----------
-  const blank = () => ({ len: 5, game: null, stats: { cur: 0, best: 0, wins: [] } });
+  const blank = () => ({ len: 5, mode: "normal", game: null, stats: { cur: 0, best: 0, wins: [] } });
   let store = blank();
   try { store = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
@@ -32,12 +33,53 @@
     return res;
   }
 
-  function newGame(len) {
+  // Hard mode: returns an error string if `word` ignores a hint from earlier guesses.
+  const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]);
+  function hardError(word) {
+    const g = store.game;
+    for (const prev of g.guesses) {
+      const res = score(prev, g.answer), need = {};
+      for (let i = 0; i < prev.length; i++) {
+        if (res[i] === "g" && word[i] !== prev[i]) return ord(i + 1) + " letter must be " + prev[i].toUpperCase();
+        if (res[i] !== "x") need[prev[i]] = (need[prev[i]] || 0) + 1;
+      }
+      for (const ch in need) {
+        if (word.split(ch).length - 1 < need[ch]) return "guess must contain " + ch.toUpperCase();
+      }
+    }
+    return "";
+  }
+
+  function newGame(len, mode) {
     const list = WORDS.answers[len];
     store.len = len;
-    store.game = { answer: list[Math.floor(Math.random() * list.length)], guesses: [], status: "playing" };
+    store.mode = mode || store.mode;
+    store.game = {
+      answer: list[Math.floor(Math.random() * list.length)],
+      guesses: [], status: "playing", max: MODES[store.mode].max, hint: null,
+    };
     save();
   }
+
+  // Reveal one letter of the answer the player hasn't found yet.
+  function giveHint() {
+    const g = store.game;
+    if (g.status !== "playing" || g.hint !== null) return;
+    const found = new Set();
+    g.guesses.forEach((w) => w.split("").forEach((c, i) => { if (c === g.answer[i]) found.add(i); }));
+    const open = [];
+    for (let i = 0; i < g.answer.length; i++) if (!found.has(i)) open.push(i);
+    if (!open.length) return;
+    g.hint = open[Math.floor(Math.random() * open.length)];
+    save();
+    $("msg").textContent = hintText();
+    $("hint").hidden = true;
+    paintCurrent();
+  }
+  const hintText = () => {
+    const g = store.game;
+    return g.hint === null ? "" : "letter " + (g.hint + 1) + " is " + g.answer[g.hint].toUpperCase();
+  };
 
   // ---------- stats ----------
   const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -65,8 +107,9 @@
   let busy = false;
   const rows = [];
   const keyEls = {};
+  const maxGuesses = () => store.game.max;
 
-  function renderLengths() {
+  function renderPills() {
     const nav = $("lengths");
     nav.innerHTML = "";
     for (let n = 4; n <= 7; n++) {
@@ -77,23 +120,33 @@
       b.onclick = () => { if (n !== store.len) { newGame(n); build(); } };
       nav.appendChild(b);
     }
+    const md = $("modes");
+    md.innerHTML = "";
+    for (const m of ["easy", "normal", "hard"]) {
+      const b = document.createElement("button");
+      b.textContent = m;
+      b.className = m === store.mode ? "on" : "";
+      b.title = m === "easy" ? "8 guesses" : m === "hard" ? "6 guesses, must reuse hints" : "6 guesses";
+      b.onclick = () => { if (m !== store.mode) { newGame(store.len, m); build(); } };
+      md.appendChild(b);
+    }
   }
 
   function sizeTiles() {
-    const len = store.len;
+    const len = store.len, max = maxGuesses();
     const w = Math.min(window.innerWidth - 16, 500);
-    const h = window.innerHeight - 330;
-    const ts = Math.max(30, Math.min(62, Math.floor((w - 5 * (len - 1)) / len), Math.floor((h - 5 * 5) / MAX_GUESSES)));
+    const h = window.innerHeight - 430;
+    const ts = Math.max(28, Math.min(62, Math.floor((w - 6 * (len - 1)) / len), Math.floor((h - 6 * (max - 1)) / max)));
     document.documentElement.style.setProperty("--ts", ts + "px");
   }
 
   function build() {
-    renderLengths();
+    renderPills();
     sizeTiles();
     const board = $("board");
     board.innerHTML = "";
     rows.length = 0;
-    for (let r = 0; r < MAX_GUESSES; r++) {
+    for (let r = 0; r < maxGuesses(); r++) {
       const row = document.createElement("div");
       row.className = "row";
       row.style.gridTemplateColumns = `repeat(${store.len}, var(--ts))`;
@@ -110,22 +163,39 @@
     const g = store.game;
     g.guesses.forEach((w, r) => paintRow(r, w, score(w, g.answer)));
     current = "";
+    paintCurrent();
     paintKeys();
-    $("msg").textContent = g.status === "won" ? "nice" : g.status === "lost" ? g.answer : "";
-    $("next").hidden = g.status === "playing";
+    $("msg").textContent = idleMsg();
+    syncButtons();
     renderStats();
   }
 
-  function paintRow(r, word, res) {
-    rows[r].tiles.forEach((t, i) => { t.textContent = word[i]; t.className = "tile " + res[i]; });
+  const idleMsg = () => {
+    const g = store.game;
+    return g.status === "won" ? "nice!" : g.status === "lost" ? g.answer : hintText();
+  };
+  function syncButtons() {
+    const g = store.game;
+    $("next").hidden = g.status === "playing";
+    $("hint").hidden = g.status !== "playing" || g.hint !== null;
+  }
+
+  function paintRow(r, word, res, animate) {
+    rows[r].tiles.forEach((t, i) => {
+      t.textContent = word[i];
+      t.className = "tile " + res[i] + (animate ? " flip" : "");
+      t.style.animationDelay = animate ? i * 0.25 + "s" : "";
+    });
   }
 
   function paintCurrent() {
-    const r = store.game.guesses.length;
-    if (r >= MAX_GUESSES) return;
+    const g = store.game, r = g.guesses.length;
+    if (r >= maxGuesses() || g.status !== "playing") return;
     rows[r].tiles.forEach((t, i) => {
-      t.textContent = current[i] || "";
-      t.className = "tile" + (current[i] ? " filled" : "");
+      const ghost = !current[i] && g.hint === i;
+      t.textContent = current[i] || (ghost ? g.answer[i] : "");
+      t.className = "tile" + (current[i] ? " filled" : ghost ? " ghost" : "");
+      t.style.animationDelay = "";
     });
   }
 
@@ -162,7 +232,7 @@
   function flash(text) {
     $("msg").textContent = text;
     clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => { if (store.game.status === "playing") $("msg").textContent = ""; }, 1500);
+    msgTimer = setTimeout(() => { if (store.game.status === "playing") $("msg").textContent = hintText(); }, 1800);
   }
 
   function press(k) {
@@ -182,18 +252,26 @@
     const g = store.game;
     if (current.length < store.len) return shake("too short");
     if (!isValid(store.len, current)) return shake("not in word list");
+    if (MODES[store.mode].hard) { const err = hardError(current); if (err) return shake(err); }
     const word = current, r = g.guesses.length;
     g.guesses.push(word);
     current = "";
-    paintRow(r, word, score(word, g.answer));
+    paintRow(r, word, score(word, g.answer), true);
+    const reveal = store.len * 250 + 450;
+    busy = true;
     if (word === g.answer) { g.status = "won"; record(true); }
-    else if (g.guesses.length >= MAX_GUESSES) { g.status = "lost"; record(false); }
+    else if (g.guesses.length >= g.max) { g.status = "lost"; record(false); }
     save();
-    paintKeys();
     renderStats();
-    if (g.status === "won") $("msg").textContent = "nice";
-    else if (g.status === "lost") $("msg").textContent = g.answer;
-    $("next").hidden = g.status === "playing";
+    $("hint").hidden = true;
+    setTimeout(() => {
+      busy = false;
+      paintKeys();
+      if (g.status === "won") rows[r].tiles.forEach((t, i) => { t.className = t.className.replace(" flip", "") + " win"; t.style.animationDelay = i * 0.08 + "s"; });
+      if (g.status !== "playing") $("msg").textContent = idleMsg();
+      else paintCurrent();
+      syncButtons();
+    }, reveal);
   }
 
   function shake(text) {
@@ -212,11 +290,14 @@
     if (k === "Enter" || k === "Backspace" || /^[a-z]$/.test(k)) { e.preventDefault(); press(k); }
   });
   $("next").onclick = () => { newGame(store.len); build(); };
+  $("hint").onclick = () => { $("hint").blur(); giveHint(); };
   window.addEventListener("resize", sizeTiles);
 
-  const g = store.game;
+  if (!MODES[store.mode]) store.mode = "normal";
   const okLen = WORDS.answers[store.len] !== undefined;
-  if (!okLen || !g || !g.answer || g.answer.length !== store.len) newGame(okLen ? store.len : 5);
+  const g0 = store.game;
+  if (!okLen || !g0 || !g0.answer || g0.answer.length !== store.len) newGame(okLen ? store.len : 5);
+  else { if (!g0.max) g0.max = MODES[store.mode].max; if (g0.hint === undefined) g0.hint = null; }
   buildKeyboard();
   build();
 })();

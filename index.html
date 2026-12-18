@@ -8,13 +8,17 @@
 </head>
 <body>
 <header>
-  <h1>word</h1>
-  <nav id="lengths" aria-label="Word length"></nav>
+  <h1 aria-label="word"><span>w</span><span>o</span><span>r</span><span>d</span></h1>
+  <nav id="lengths" class="pill" aria-label="Word length"></nav>
+  <nav id="modes" class="pill small" aria-label="Difficulty"></nav>
 </header>
 <main>
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="board" aria-label="Game board"></div>
-  <button id="next" hidden>new word</button>
+  <div id="tools">
+    <button id="hint" class="ghostbtn">reveal a letter</button>
+    <button id="next" hidden>new word</button>
+  </div>
   <div id="keyboard"></div>
 </main>
 <footer id="stats"></footer>
