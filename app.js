@@ -162,9 +162,9 @@
   function sizeTiles() {
     const len = store.len, max = maxGuesses();
     const wrap = $("boardwrap");
-    const w = Math.min(wrap.clientWidth || window.innerWidth, 500) - 8;
+    const w = Math.min(wrap.clientWidth || window.innerWidth, 560) - 8;
     const h = (wrap.clientHeight || 300) - 4;
-    const ts = Math.max(24, Math.min(62, Math.floor((w - 8 * (len - 1)) / len), Math.floor((h - 8 * (max - 1)) / max)));
+    const ts = Math.max(24, Math.min(80, Math.floor((w - 8 * (len - 1)) / len), Math.floor((h - 8 * (max - 1)) / max)));
     document.documentElement.style.setProperty("--ts", ts + "px");
   }
 
@@ -237,6 +237,8 @@
     layout.forEach((line) => {
       const row = document.createElement("div");
       row.className = "krow";
+      const spacer = () => { const s = document.createElement("div"); s.className = "spacer"; return s; };
+      if (line === "asdfghjkl") row.appendChild(spacer());
       for (const ch of line) {
         const b = document.createElement("button");
         b.className = "key";
@@ -246,6 +248,7 @@
         b.onclick = () => { b.blur(); press(b.dataset.k); };
         row.appendChild(b);
       }
+      if (line === "asdfghjkl") row.appendChild(spacer());
       kb.appendChild(row);
     });
   }

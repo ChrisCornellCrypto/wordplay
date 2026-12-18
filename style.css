@@ -44,7 +44,7 @@ h1::after { content: ""; position: absolute; left: 6%; right: -2%; bottom: -7px;
 .seg button.on { background: linear-gradient(180deg, #ff9231, #e8600a); box-shadow: 0 0 14px rgba(255,122,26,.7); transform: skewX(-14deg); }
 .seg button.on { text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 
-main { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 500px; min-height: 0; }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 560px; min-height: 0; }
 #boardwrap { flex: 1; min-height: 120px; width: 100%; display: flex; align-items: center; justify-content: center; }
 #msg { height: 24px; font-size: 14px; font-weight: 700; color: var(--cyan); text-align: center; letter-spacing: .08em; text-transform: uppercase; }
 #board { display: grid; gap: 8px; }
@@ -88,16 +88,17 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; widt
 .cta.cyan.ready { opacity: 1; }
 .cta[hidden] { display: none; }
 
-#keyboard { width: 100%; margin-top: auto; padding: 4px 0 10px; display: flex; flex-direction: column; gap: 9px; }
-.krow { display: flex; justify-content: center; gap: 6px; }
+#keyboard { width: calc(100% + 12px); max-width: 1100px; padding: 4px 0 10px; display: flex; flex-direction: column; gap: 9px; }
+.krow { display: flex; justify-content: center; gap: clamp(5px, 1vw, 10px); }
 .key {
-  flex: 1; max-width: 52px; height: clamp(52px, 8.2vh, 70px); border-radius: 10px; cursor: pointer; padding: 0; touch-action: manipulation;
+  flex: 1; min-width: 0; height: clamp(52px, 8.2vh, 88px); border-radius: 10px; cursor: pointer; padding: 0; touch-action: manipulation;
   border: 1px solid #34465a; background: linear-gradient(180deg, #2a3646, #18212d); color: var(--fg);
-  font: 700 22px inherit; font-family: inherit; text-transform: uppercase;
+  font: 700 clamp(20px, 2.8vh, 30px) inherit; font-family: inherit; text-transform: uppercase;
   box-shadow: 0 3px 0 #0b1118, inset 0 1px 0 rgba(255,255,255,.08); transition: background .3s, transform .05s;
 }
+.spacer { flex: .5; }
 .key:active { transform: translateY(1px); }
-.key.wide { flex: 1.7; max-width: 82px; font-size: 14px; }
+.key.wide { flex: 1.6; font-size: clamp(13px, 1.9vh, 20px); }
 .key.wide[data-k="Enter"] { background: linear-gradient(180deg, #2fe0ff, #0aa6d4); color: #04202c; border-color: #6ae9ff; box-shadow: 0 0 12px rgba(25,211,255,.5); }
 .key.g { background: var(--green); border-color: transparent; }
 .key.y { background: var(--yellow); border-color: transparent; }
