@@ -331,7 +331,11 @@
   $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
   $("hint").onclick = () => { $("hint").blur(); giveHint(); };
+  // iPad/iPhone don't always report rotation through "resize" in time, so also watch the board area itself.
   window.addEventListener("resize", sizeTiles);
+  window.addEventListener("orientationchange", () => { [100, 400, 900].forEach((ms) => setTimeout(sizeTiles, ms)); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", sizeTiles);
+  if (window.ResizeObserver) new ResizeObserver(sizeTiles).observe($("boardwrap"));
 
   if (!MODES[store.mode]) store.mode = "normal";
   const okLen = WORDS.answers[store.len] !== undefined;
