@@ -117,12 +117,22 @@
   }
 
   // ---------- popups ----------
-  function openModal(html) {
-    $("card").innerHTML = html + '<button class="close" id="closeModal">close</button>';
+  function openModal(html, closeLabel) {
+    $("card").innerHTML = html + '<button class="close" id="closeModal">' + (closeLabel || "close") + "</button>";
     $("modal").hidden = false;
     $("closeModal").onclick = closeModal;
   }
   function closeModal() { $("modal").hidden = true; }
+  // Start a fresh word any time. If a game is in progress with guesses, confirm first.
+  function requestNewWord() {
+    const g = store.game;
+    if (busy) return;
+    if (g.status === "playing" && g.guesses.length > 0) {
+      openModal('<h2>New word?</h2><p style="margin:0 0 12px;color:var(--dim)">This game won\'t count toward your streak.</p>' +
+        '<button class="opt on" id="confirmNew"><b>new word</b></button>', "keep playing");
+      $("confirmNew").onclick = () => { closeModal(); newGame(store.len); build(); };
+    } else { newGame(store.len); build(); }
+  }
   function openSettings() {
     const rows = [["easy", "8 guesses"], ["normal", "6 guesses"], ["hard", "6 guesses, and you must reuse every hint"]];
     openModal("<h2>Difficulty</h2>" + rows.map(([m, d]) =>
@@ -327,6 +337,7 @@
   $("next").onclick = () => { newGame(store.len); build(); };
   $("submit").onclick = () => { $("submit").blur(); press("Enter"); };
   $("gear").onclick = openSettings;
+  $("refresh").onclick = () => { $("refresh").blur(); requestNewWord(); };
   $("trophy").onclick = openStats;
   $("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
